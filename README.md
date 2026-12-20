@@ -13,9 +13,12 @@ Readme/
 │   └── 部分高校复原经验.md
 ├── pdf/
 │   └── 部分高校复原经验.pdf
-└── assets/
-    └── 部分高校复原经验/
-        └── （原文图片及其他附件）
+├── assets/
+│   └── 部分高校复原经验/
+│       └── （原文图片及其他附件）
+└── supplements/
+    ├── 高校Minecraft复原调查报告（2025年9月）.docx
+    └── Sheet1.png
 ```
 
 AI协作和工程是每份文档的两大部分，其下设十个模块。一份经验文档只有一对同名 MD、PDF 文件，通过章节组织不同主题。若文档包含图片或附件，将对应文件放入 `assets/<文档名>/`，在 Markdown 中使用相对路径引用，例如 `../assets/文档名/图片.png`。
@@ -126,3 +129,10 @@ GitHub Actions 会自动检查文档配对、章节结构、目录链接及本�
 - [Markdown 版本](md/部分高校复原经验.md)
 - [PDF 版本](pdf/部分高校复原经验.pdf)
 - [原始飞书文档（燕山大学 MC 社）](https://hi-ysumc.feishu.cn/wiki/Y7bBwyWvuiUPKekCTb1cHZVvnOb)
+
+## 补充资料
+
+以下文件作为整个仓库的参考资料，保留原始文件格式，可直接下载。
+
+- [高校Minecraft复原调查报告（2025年9月）](supplements/高校Minecraft复原调查报告（2025年9月）.docx)
+- [Sheet1.png（高校复原调查表与统计图）](supplements/Sheet1.png)
