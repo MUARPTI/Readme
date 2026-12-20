@@ -1,8 +1,6 @@
 name: Validate experience documents
 
-on:
-  push:
-  pull_request:
+on: [push, pull_request, workflow_dispatch]
 
 permissions:
   contents: read
@@ -20,7 +18,7 @@ jobs:
       - name: Validate Markdown, PDF and document assets
         run: python .github/scripts/validate_documents.py
       - name: Publish validated document collection
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: rpti-experience-documents-${{ github.sha }}
