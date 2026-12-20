@@ -13,8 +13,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install PDF validation dependency
-        run: python -m pip install 'pypdf>=6,<7'
+      - name: Install document validation dependencies
+        run: python -m pip install 'pypdf>=6,<7' 'pdfplumber>=0.11,<1' 'openpyxl>=3.1,<4' 'lxml>=5,<7'
       - name: Validate Markdown, PDF and document assets
         run: python .github/scripts/validate_documents.py
       - name: Publish validated document collection

@@ -50,6 +50,59 @@ def compact(text):
     return re.sub(r'\s+', '', unicodedata.normalize('NFKC', text))
 
 
+def validate_embedded_survey(source, markdown, pdf, local_links):
+    """Ensure an expanded survey table is complete in both document formats."""
+    tables = re.findall(
+        r'<table\b[^>]*\bclass=[\"\'][^\"\']*\brpti-survey-table\b[^\"\']*[\"\'][^>]*>.*?</table>',
+        source,
+        re.I | re.S,
+    )
+    if not tables:
+        return
+
+    from lxml import html
+    from openpyxl import load_workbook
+    import pdfplumber
+
+    require(len(tables) == 1, 'expected one complete survey table')
+    workbooks = [
+        (markdown.parent / unquote(link)).resolve()
+        for link in local_links
+        if Path(unquote(link)).name == 'MUA普查表.xlsx'
+    ]
+    require(len(workbooks) == 1, 'missing or ambiguous original survey workbook link')
+
+    def normalized_rows(rows):
+        return [[compact('' if cell is None else str(cell)) for cell in row] for row in rows]
+
+    # The embedded export may declare a stale worksheet dimension, so let
+    # openpyxl read the actual cells instead of relying on read-only metadata.
+    workbook = load_workbook(workbooks[0], data_only=True)
+    try:
+        sheets = [sheet for sheet in workbook.worksheets if sheet.sheet_state == 'visible']
+        require(len(sheets) == 1, 'the survey workbook must have a single visible sheet')
+        expected = normalized_rows(sheets[0].iter_rows(values_only=True))
+    finally:
+        workbook.close()
+    require(expected and expected[0], 'the original survey worksheet is empty')
+
+    table = html.fromstring(tables[0])
+    markdown_rows = normalized_rows(
+        [[cell.text_content() for cell in row.xpath('./th|./td')] for row in table.xpath('.//tr')]
+    )
+    require(markdown_rows == expected, 'the Markdown survey table differs from the embedded workbook')
+
+    pdf_rows = []
+    with pdfplumber.open(pdf) as rendered:
+        for page in rendered.pages:
+            for grid in page.extract_tables():
+                rows = normalized_rows(grid)
+                if rows and rows[0] == expected[0]:
+                    pdf_rows.extend(rows[1:] if pdf_rows else rows)
+    require(pdf_rows == expected, f'the PDF must display all {len(expected)} × {len(expected[0])} workbook cells in order')
+    print(f'OK: embedded survey verified — {len(expected)} rows × {len(expected[0])} columns, Markdown and PDF match the original workbook.')
+
+
 def validate_document(root, markdown, pdf):
     source = without_code_fences(markdown.read_text(encoding='utf-8'))
     headings = tuple(re.findall(r'^#{2,3} .+$', source, re.M))
@@ -93,6 +146,7 @@ def validate_document(root, markdown, pdf):
             page_number = reader.get_destination_page_number(destination)
             require(0 <= page_number < len(page_text) and compact(label) in page_text[page_number], f'PDF directory link lands on the wrong page: {label}')
 
+    validate_embedded_survey(source, markdown, pdf, local_links)
     print(f'OK: {markdown.relative_to(root)} — {len(reader.pages)} PDF pages, {len(toc)} directory entries, {len(local_links)} asset references')
 
 
